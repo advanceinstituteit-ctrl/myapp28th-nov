@@ -1,0 +1,6 @@
+{
+  "name": "RoutinePulse",
+  "description": "Privacy-first on-device routine analyzer and policy-safe battery, RAM, storage, and screen-time optimizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">RoutinePulse</string>
+
+    <!-- Navigation -->
+    <string name="nav_pulse">Pulse</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_routines">Routines</string>
+    <string name="nav_privacy">Privacy</string>
+
+    <!-- Header & Status -->
+    <string name="pulse_tagline">On-Device Routine &amp; Telemetry</string>
+    <string name="health_score_label">Device Health</string>
+    <string name="health_status_optimal">Optimal Balance</string>
+    <string name="health_status_attention">Minor Tuning Ready</string>
+    <string name="health_status_action">Optimization Advised</string>
+    <string name="action_run_smart_check">Run Smart Check</string>
+    <string name="action_refresh">Refresh Telemetry</string>
+
+    <!-- Usage Permission Gate -->
+    <string name="usage_permission_title">Enable Usage Access</string>
+    <string name="usage_permission_desc">Grant local Usage Access so RoutinePulse can analyze daily screen time and learn your routine. Data never leaves this device.</string>
+    <string name="usage_permission_button">Grant Access</string>
+    <string name="usage_permission_active">Usage Access Active</string>
+
+    <!-- Telemetry Metrics -->
+    <string name="metric_battery">Battery</string>
+    <string name="metric_ram">Memory (RAM)</string>
+    <string name="metric_storage">Storage</string>
+    <string name="metric_screen_time">Screen Time</string>
+
+    <!-- Sections -->
+    <string name="section_smart_suggestions">Smart Recommendations</string>
+    <string name="section_active_routine">Current Routine Window</string>
+    <string name="section_hourly_activity">24-Hour Activity Rhythm</string>
+    <string name="section_app_breakdown">App Usage &amp; Impact</string>
+    <string name="section_routine_blocks">Routine Schedules</string>
+    <string name="section_whitelist">Important App Whitelist</string>
+    <string name="section_optimization_mode">Optimization Mode</string>
+    <string name="section_privacy_audit">Privacy &amp; Compliance Audit</string>
+    <string name="section_optimization_history">Recent Check History</string>
+
+    <!-- Actions & Dialogs -->
+    <string name="action_add_routine">Add Routine</string>
+    <string name="action_auto_learn">Auto-Learn</string>
+    <string name="action_clear_history">Clear All Local Data</string>
+    <string name="action_open_settings">System Settings</string>
+    <string name="action_whitelist">Whitelist</string>
+    <string name="action_whitelisted">Protected</string>
+    <string name="dialog_clear_title">Clear all local history?</string>
+    <string name="dialog_clear_message">This permanently deletes daily usage records, hourly buckets, and optimization logs stored on this device. Your whitelist and custom routines can be kept or reset.</string>
+    <string name="dialog_confirm_clear">Delete Logs</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_save">Save</string>
+</resources>

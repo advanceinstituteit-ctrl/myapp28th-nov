@@ -1,0 +1,147 @@
+name: Build Debug APK and Publish Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-debug-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify AGP version is 9.1.1
+        shell: bash
+        run: |
+          if ! grep -Eq '^\s*agp\s*=\s*"9\.1\.1"\s*$' gradle/libs.versions.toml; then
+            echo "::error::Expected agp = \"9.1.1\" in gradle/libs.versions.toml."
+            grep -E '^\s*agp\s*=' gradle/libs.versions.toml || true
+            exit 1
+          fi
+          echo "Confirmed AGP version: 9.1.1"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: Prepare debug keystore
+        shell: bash
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Decoded debug.keystore from debug.keystore.base64"
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated fallback debug.keystore"
+          fi
+
+      - name: Build Debug APK
+        id: build_apk
+        shell: bash
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK and prepare release metadata
+        id: prepare_apk
+        shell: bash
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected debug APK not found at $APK_PATH"
+            exit 1
+          fi
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          RELEASE_TAG="debug-build-${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+          ASSET_FILENAME="RoutinePulse-debug-run-${GITHUB_RUN_NUMBER}-${SHORT_SHA}.apk"
+          mkdir -p release-assets
+          cp "$APK_PATH" "release-assets/${ASSET_FILENAME}"
+
+          echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "asset_filename=${ASSET_FILENAME}" >> "$GITHUB_OUTPUT"
+          echo "asset_path=release-assets/${ASSET_FILENAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Debug APK artifact
+        id: upload_artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoutinePulse-debug-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            ${{ steps.prepare_apk.outputs.asset_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release with Debug APK
+        id: publish_release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ steps.prepare_apk.outputs.release_tag }}"
+          ASSET_PATH="${{ steps.prepare_apk.outputs.asset_path }}"
+          ASSET_NAME="${{ steps.prepare_apk.outputs.asset_filename }}"
+
+          gh release create "$TAG" "$ASSET_PATH#$ASSET_NAME" \
+            --title "RoutinePulse Debug Build #${{ github.run_number }} (${TAG})" \
+            --notes "Automated debug APK build from commit \`${GITHUB_SHA}\` (AGP 9.1.1, Gradle 9.3.1, JDK 21). Download \`${ASSET_NAME}\` directly from Assets below." \
+            --latest
+
+          RELEASE_URL=$(gh release view "$TAG" --json url --jq '.url')
+          echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Write workflow summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## RoutinePulse Debug APK Build Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| Confirmed AGP Version | \`9.1.1\` |"
+            echo "| Java Version | \`21 (Temurin)\` |"
+            echo "| Gradle Version | \`9.3.1\` |"
+            echo "| Build Command | \`gradle :app:assembleDebug --no-daemon --stacktrace\` |"
+            echo "| APK Path | \`app/build/outputs/apk/debug/app-debug.apk\` |"
+            echo "| Actions Artifact Name | \`RoutinePulse-debug-apk\` |"
+            echo "| Artifact Upload Status | \`${{ steps.upload_artifact.outcome }}\` |"
+            echo "| Release Tag | \`${{ steps.prepare_apk.outputs.release_tag }}\` |"
+            echo "| Release Asset Filename | \`${{ steps.prepare_apk.outputs.asset_filename }}\` |"
+            if [ "${{ steps.publish_release.outcome }}" = "success" ]; then
+              echo "| GitHub Release Publishing | **Succeeded** ([View Release](${{ steps.publish_release.outputs.release_url }})) |"
+            else
+              echo "| GitHub Release Publishing | **Failed** (Actions artifact \`RoutinePulse-debug-apk\` remains available for download) |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
